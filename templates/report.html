@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Sales Report{% endblock %}
+{% block section_label %}Sales Report{% endblock %}
+{% block body %}
+<style>
+  .report-heading{align-items:flex-end}
+  .report-filter{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:14px 16px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow)}
+  .report-filter-field{display:grid;gap:5px;min-width:170px}
+  .report-filter-field label{font-size:.8rem;font-weight:750;color:#334155}
+  .report-filter select,.report-filter input{min-width:170px}
+  .custom-date-fields{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+  .custom-date-fields[hidden]{display:none!important}
+  @media(max-width:760px){.report-heading{display:grid}.report-filter{width:100%}.report-filter-field{flex:1;min-width:140px}.custom-date-fields{width:100%}}
+</style>
+<div class="page-heading report-heading">
+  <div>
+    <h1>Sales Report</h1>
+    <p>Business performance summary for {{ r.day }}.</p>
+  </div>
+  <form class="report-filter" id="report-filter" method="get" action="{{ url_for('report') }}">
+    <div class="report-filter-field">
+      <label for="report-period">Report period</label>
+      <select id="report-period" name="period">
+        <option value="today" {% if selected_period == 'today' %}selected{% endif %}>Today</option>
+        <option value="week" {% if selected_period == 'week' %}selected{% endif %}>Week</option>
+        <option value="month" {% if selected_period == 'month' %}selected{% endif %}>Month</option>
+        <option value="year" {% if selected_period == 'year' %}selected{% endif %}>Year</option>
+        <option value="custom" {% if selected_period == 'custom' %}selected{% endif %}>Custom</option>
+      </select>
+    </div>
+    <div class="custom-date-fields" id="custom-date-fields" {% if selected_period != 'custom' %}hidden{% endif %}>
+      <div class="report-filter-field">
+        <label for="report-start-date">Start date</label>
+        <input type="date" id="report-start-date" name="start_date" value="{{ custom_start }}" {% if selected_period == 'custom' %}required{% endif %}>
+      </div>
+      <div class="report-filter-field">
+        <label for="report-end-date">End date</label>
+        <input type="date" id="report-end-date" name="end_date" value="{{ custom_end }}" {% if selected_period == 'custom' %}required{% endif %}>
+      </div>
+    </div>
+  </form>
+</div>
+<div class="metric-grid">
+  <div class="metric"><div class="metric-label">Total sales</div><div class="metric-value">{{ r.count }}</div><small>Transactions recorded</small></div>
+  <div class="metric"><div class="metric-label">Revenue</div><div class="metric-value">GHS {{ "%.2f"|format(r.total) }}</div><small>Total sales value</small></div>
+  <div class="metric"><div class="metric-label">Net product profit</div><div class="metric-value">GHS {{ "%.2f"|format(r.profit) }}</div></div>
+</div>
+<section class="panel">
+  <div class="panel-header"><h2>Product sales breakdown</h2><span class="muted">{{ r.day }}</span></div>
+  <div class="table-wrap"><table><thead><tr><th>Product</th><th>Quantity sold</th><th>Sales amount (GHS)</th><th>Other expenses (GHS)</th><th>Profit (GHS)</th></tr></thead><tbody>
+  {% for i in r["items"] %}<tr><td><strong>{{ i.name }}</strong></td><td>{{ i.qty }}</td><td>{{ "%.2f"|format(i.amount) }}</td><td>{{ "%.2f"|format(i.other_expenses) }}</td><td>{{ "%.2f"|format(i.profit) }}</td></tr>{% else %}<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--muted)">{% if custom_pending %}Choose both custom dates to display sales for that range.{% else %}No sales have been recorded for this period.{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="metric-grid" style="margin-top:20px">
+    <div class="metric"><div class="metric-label">Cost of goods sold</div><div class="metric-value">GHS {{ "%.2f"|format(r.cost) }}</div></div>
+    <div class="metric"><div class="metric-label">Other product expenses</div><div class="metric-value">GHS {{ "%.2f"|format(r.other_expenses) }}</div></div>
+    <div class="metric"><div class="metric-label">Tithe ({{ "%g"|format(r.tithe_percent) }}% of net product profit)</div><div class="metric-value">GHS {{ "%.2f"|format(r.tithe) }}</div></div>
+  </div>
+</section>
+<script>
+(() => {
+  const form = document.getElementById('report-filter');
+  const period = document.getElementById('report-period');
+  const customFields = document.getElementById('custom-date-fields');
+  const start = document.getElementById('report-start-date');
+  const end = document.getElementById('report-end-date');
+
+  function updateCustomVisibility() {
+    const isCustom = period.value === 'custom';
+    customFields.hidden = !isCustom;
+    start.required = isCustom;
+    end.required = isCustom;
+  }
+
+  period.addEventListener('change', () => {
+    updateCustomVisibility();
+    if (period.value !== 'custom') {
+      form.requestSubmit();
+    }
+  });
+
+  function submitCustomRangeWhenReady() {
+    if (period.value !== 'custom' || !start.value || !end.value) return;
+    if (start.value > end.value) {
+      end.setCustomValidity('End date must be on or after the start date.');
+      end.reportValidity();
+      return;
+    }
+    end.setCustomValidity('');
+    form.requestSubmit();
+  }
+
+  start.addEventListener('change', submitCustomRangeWhenReady);
+  end.addEventListener('change', submitCustomRangeWhenReady);
+  end.addEventListener('input', () => end.setCustomValidity(''));
+  updateCustomVisibility();
+})();
+</script>
+{% endblock %}

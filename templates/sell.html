@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% block title %}New Sale{% endblock %}{% block section_label %}New Sale{% endblock %}{% block body %}
+<div class="page-heading"><div><h1>New Sale</h1><p>Search for products, enter the quantities being purchased, then complete the transaction.</p></div></div>
+<section class="panel">
+  <div class="panel-header"><h2>Available products</h2></div>
+  <div class="sale-product-search" style="display:flex;align-items:center;gap:12px;margin:0 0 16px;flex-wrap:wrap">
+    <label for="saleProductSearch" style="font-weight:700;color:#334155;white-space:nowrap">Search products</label>
+    <input id="saleProductSearch" type="search" placeholder="Search by product name or product ID..." autocomplete="off" style="flex:1 1 280px;max-width:560px" aria-controls="saleProductTable">
+    <span id="saleProductCount" class="muted" aria-live="polite">{{ products|length }} product{% if products|length != 1 %}s{% endif %}</span>
+  </div>
+  <form method="post">
+    <div class="table-wrap"><table id="saleProductTable"><thead><tr><th>Product</th><th>Unit price (GHS)</th><th>Available stock</th><th style="width:150px">Quantity</th></tr></thead><tbody id="saleProductRows">
+    {% for p in products %}<tr class="sale-product-row" data-search="{{ (p.name ~ ' ' ~ p.id)|lower|e }}"><td><strong>{{ p.name }}</strong></td><td>{{ "%.2f"|format(p.price) }}</td><td><span class="status status-success">{{ p.stock }} available</span></td><td><input aria-label="Quantity for {{ p.name }}" name="qty_{{ p.id }}" type="number" min="0" max="{{ p.stock }}" value="0"></td></tr>
+    {% else %}<tr id="noProductsRow"><td colspan="4" style="text-align:center;padding:30px;color:var(--muted)">No products are currently in stock.</td></tr>{% endfor %}
+    <tr id="noSearchResults" hidden><td colspan="4" style="text-align:center;padding:30px;color:var(--muted)">No products match your search.</td></tr>
+    </tbody></table></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:20px"><button class="success" type="submit">Complete sale →</button></div>
+  </form>
+</section>
+<script>
+(() => {
+  const searchInput = document.getElementById('saleProductSearch');
+  const rows = Array.from(document.querySelectorAll('#saleProductRows .sale-product-row'));
+  const count = document.getElementById('saleProductCount');
+  const noResults = document.getElementById('noSearchResults');
+  if (!searchInput) return;
+
+  function filterProducts() {
+    const query = searchInput.value.trim().toLocaleLowerCase();
+    let visible = 0;
+    rows.forEach(row => {
+      const matches = !query || (row.dataset.search || row.textContent).toLocaleLowerCase().includes(query);
+      row.hidden = !matches;
+      if (matches) visible += 1;
+    });
+    if (noResults) noResults.hidden = visible !== 0 || rows.length === 0;
+    if (count) count.textContent = `${visible} product${visible === 1 ? '' : 's'}`;
+  }
+
+  searchInput.addEventListener('input', filterProducts);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Receipt #{{ sale.id }}{% endblock %}{% block section_label %}Sales Receipt{% endblock %}{% block body %}
+<div class="page-heading"><div><h1>Sales Receipt</h1><p>Transaction #{{ sale.id }} · {{ sale.created_at }}</p></div><button class="secondary" type="button" onclick="window.print()">Print receipt</button></div>
+<section class="panel" style="max-width:850px;margin:0 auto">
+  <div style="text-align:center;padding:8px 0 22px;border-bottom:1px dashed var(--border)"><div class="brand-mark" style="margin:0 auto 10px">S</div><h2 style="font-size:1.35rem;margin:0">Shop Manager</h2><p class="muted" style="margin:5px 0 0">Sales receipt</p></div>
+  <div style="display:flex;justify-content:space-between;gap:15px;padding:18px 0;color:var(--muted);font-size:.88rem"><span>Receipt #{{ sale.id }}</span><span>{{ sale.created_at }}</span></div>
+  <div class="table-wrap"><table><thead><tr><th>Item</th><th>Quantity</th><th>Unit price</th><th>Amount (GHS)</th></tr></thead><tbody>
+  {% for i in items %}<tr><td><strong>{{ i.name }}</strong></td><td>{{ i.qty }}</td><td>{{ "%.2f"|format(i.unit_price) }}</td><td>{{ "%.2f"|format(i.unit_price * i.qty) }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="receipt-total"><span>Total payable</span><strong>GHS {{ "%.2f"|format(sale.total) }}</strong></div>
+  <p style="text-align:center;margin:28px 0 4px;color:var(--muted);font-size:.84rem">Thank you for shopping with us.</p>
+</section>
+{% endblock %}

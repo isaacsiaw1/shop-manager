@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Product Inventory{% endblock %}
+{% block section_label %}Product Inventory{% endblock %}
+{% block body %}
+<div class="page-heading"><div><h1>Product Inventory</h1><p>View and manage your product catalogue and stock levels.</p></div></div>
+<section class="panel inventory-panel">
+  <div class="panel-header"><h2>Inventory</h2><span class="muted" id="product-count">{{ products|length }} product(s)</span></div>
+  <div class="inventory-toolbar" role="toolbar" aria-label="Product inventory actions">
+    <button type="button" class="success" id="add-product-toggle">＋ Add Product</button>
+    <button type="button" class="secondary" id="view-selected" disabled>View Product</button>
+    <button type="button" class="secondary" id="edit-selected" disabled>Edit Selected</button>
+    <button type="button" class="danger" id="delete-selected" disabled>Delete Selected</button>
+  </div>
+  <div class="inventory-tools">
+    <input id="product-search" type="search" placeholder="Search product name or ID…" aria-label="Search products">
+    <select id="category-filter" aria-label="Filter by category"><option value="">All categories</option>{% for category in products|map(attribute='category')|unique|sort %}<option value="{{ category|lower }}">{{ category }}</option>{% endfor %}</select>
+    <select id="status-filter" aria-label="Filter by stock status"><option value="">All stock statuses</option><option value="in stock">In stock</option><option value="low stock">Low stock</option><option value="out of stock">Out of stock</option></select>
+  </div>
+  <div class="table-wrap inventory-table-wrap">
+    <table id="inventory-table">
+      <thead><tr><th>Product ID</th><th>Product Name</th><th>Category</th><th>Cost Price (GHS)</th><th>Selling Price (GHS)</th><th>Available Stock</th><th>Minimum Stock</th><th>Stock Status</th><th>Date Added</th><th>Restock</th></tr></thead>
+      <tbody>
+      {% for p in products %}
+        {% set stock_status = 'out of stock' if p.stock == 0 else ('low stock' if p.stock <= p.min_stock else 'in stock') %}
+        <tr data-id="{{ p.id }}" data-name="{{ p.name|lower }}" data-category="{{ p.category|lower }}" data-status="{{ stock_status }}">
+          <td>{{ p.id }}</td><td><strong>{{ p.name }}</strong></td><td>{{ p.category }}</td>
+          <td>{{ "%.2f"|format(p.cost) }}</td><td>{{ "%.2f"|format(p.price) }}</td><td>{{ p.stock }}</td><td>{{ p.min_stock }}</td>
+          <td>{% if stock_status == 'out of stock' %}<span class="status status-failed">Out of stock</span>{% elif stock_status == 'low stock' %}<span class="status status-pending">Low stock</span>{% else %}<span class="status status-success">In stock</span>{% endif %}</td>
+          <td>{{ p.created_at[:10] if p.created_at else '—' }}</td>
+          <td><form class="inline-form" method="post" action="{{ url_for('restock', pid=p.id) }}"><input aria-label="Quantity to restock for {{ p.name }}" name="qty" type="number" min="1" placeholder="Qty" required><button type="submit">Add</button></form></td>
+        </tr>
+      {% else %}<tr><td colspan="10" class="empty-state">No products have been added yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p id="no-filter-results" class="empty-state" hidden>No products match your search or filters.</p>
+</section>
+<section class="panel add-product-panel" id="add-product-panel" hidden>
+  <div class="panel-header"><h2>Add Product</h2><button type="button" class="secondary" id="close-add-product">Close</button></div>
+  <form method="post" action="{{ url_for('add_product') }}" class="form-grid">
+    <div class="field"><label for="name">Product name</label><input id="name" name="name" maxlength="120" required></div>
+    <div class="field"><label for="category">Category</label><input id="category" name="category" maxlength="80" value="General" required></div>
+    <div class="field"><label for="cost">Cost price (GHS)</label><input id="cost" name="cost" type="number" step="0.01" min="0" value="0.00" required></div>
+    <div class="field"><label for="price">Selling price (GHS)</label><input id="price" name="price" type="number" step="0.01" min="0" required></div>
+    <div class="field"><label for="other_expenses">Other expenses per unit (GHS) · Optional</label><input id="other_expenses" name="other_expenses" type="number" step="0.01" min="0" value="0.00"></div>
+    <div class="field"><label for="stock">Opening stock quantity</label><input id="stock" name="stock" type="number" min="0" step="1" value="0" required></div>
+    <div class="field"><label for="min_stock">Minimum stock level</label><input id="min_stock" name="min_stock" type="number" min="0" step="1" value="5" required></div>
+    <div class="form-actions"><button class="success" type="submit">Save Product</button></div>
+  </form>
+</section>
+<form id="delete-product-form" method="post" hidden></form>
+<script>
+(() => {
+  const rows = [...document.querySelectorAll('#inventory-table tbody tr[data-id]')];
+  let selectedRow = null;
+  const selectedId = () => selectedRow?.dataset.id || '';
+  const view = document.getElementById('view-selected');
+  const edit = document.getElementById('edit-selected');
+  const remove = document.getElementById('delete-selected');
+  const updateActions = () => { const active = Boolean(selectedId()); [view, edit, remove].forEach(b => b.disabled = !active); };
+  const selectRow = row => {
+    if (selectedRow) { selectedRow.classList.remove('product-row-selected'); selectedRow.setAttribute('aria-selected', 'false'); }
+    selectedRow = row;
+    if (selectedRow) { selectedRow.classList.add('product-row-selected'); selectedRow.setAttribute('aria-selected', 'true'); }
+    updateActions();
+  };
+  rows.forEach(row => {
+    row.tabIndex = 0;
+    row.setAttribute('aria-selected', 'false');
+    row.addEventListener('click', event => {
+      if (event.target.closest('button, a, input, select, textarea, label, form')) return;
+      selectRow(row);
+    });
+    row.addEventListener('keydown', event => {
+      if (event.target !== row || (event.key !== 'Enter' && event.key !== ' ')) return;
+      event.preventDefault(); selectRow(row);
+    });
+  });
+  view.addEventListener('click', () => { if (selectedId()) location.href = `/products/${selectedId()}/view`; });
+  edit.addEventListener('click', () => { if (selectedId()) location.href = `/products/${selectedId()}/edit`; });
+  remove.addEventListener('click', () => {
+    const id = selectedId(); if (!id) return;
+    const row = rows.find(r => r.dataset.id === id);
+    const name = row?.querySelector('td:nth-child(2)')?.innerText.trim() || 'this product';
+    if (confirm(`Delete ${name}? This removes the product from active inventory. Historical sales and financial records will be preserved.`)) {
+      const form = document.getElementById('delete-product-form'); form.action = `/products/${id}/delete`; form.submit();
+    }
+  });
+  const panel = document.getElementById('add-product-panel');
+  document.getElementById('add-product-toggle').addEventListener('click', () => { panel.hidden = !panel.hidden; if (!panel.hidden) panel.scrollIntoView({behavior:'smooth',block:'start'}); });
+  document.getElementById('close-add-product').addEventListener('click', () => panel.hidden = true);
+  const search = document.getElementById('product-search'), category = document.getElementById('category-filter'), status = document.getElementById('status-filter');
+  const filter = () => {
+    const q = search.value.trim().toLowerCase(); let visible = 0;
+    rows.forEach(row => {
+      const match = (!q || row.dataset.name.includes(q) || row.dataset.id.includes(q)) && (!category.value || row.dataset.category === category.value) && (!status.value || row.dataset.status === status.value);
+      row.hidden = !match; if (match) visible++;
+      if (!match && selectedRow === row) selectRow(null);
+    });
+    document.getElementById('no-filter-results').hidden = visible !== 0 || rows.length === 0;
+    document.getElementById('product-count').textContent = `${visible} of ${rows.length} product(s)`;
+  };
+  [search, category, status].forEach(el => el.addEventListener('input', filter));
+  updateActions();
+})();
+</script>
+{% endblock %}

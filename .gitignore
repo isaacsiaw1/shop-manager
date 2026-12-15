@@ -1,0 +1,13 @@
+# Secrets file: must never be uploaded to GitHub
+.env
+# Local SQLite database files (demo data, not source code)
+*.db
+# Python's compiled cache folders
+__pycache__/
+# Virtual environment folder
+.venv/
+# pytest's cache folder
+.pytest_cache/
+
+# Exclude incomplete Word documents for now
+*.docx

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}View Product{% endblock %}
+{% block section_label %}View Product{% endblock %}
+{% block body %}
+<div class="page-heading"><div><h1>Product Details</h1><p>Complete information for the selected inventory item.</p></div><a class="button secondary" href="{{ url_for('products') }}">Back to inventory</a></div>
+<section class="panel" style="max-width:850px;margin:0 auto">
+  <div class="panel-header"><h2>{{ product.name }}</h2><span class="muted">Product #{{ product.id }}</span></div>
+  <div class="detail-grid">
+    <div><span>Product ID</span><strong>{{ product.id }}</strong></div><div><span>Product Name</span><strong>{{ product.name }}</strong></div>
+    <div><span>Category</span><strong>{{ product.category }}</strong></div><div><span>Cost Price</span><strong>GHS {{ "%.2f"|format(product.cost) }}</strong></div>
+    <div><span>Selling Price</span><strong>GHS {{ "%.2f"|format(product.price) }}</strong></div><div><span>Other Expenses / Unit</span><strong>GHS {{ "%.2f"|format(product.other_expenses) }}</strong></div>
+    <div><span>Available Stock</span><strong>{{ product.stock }}</strong></div><div><span>Minimum Stock Level</span><strong>{{ product.min_stock }}</strong></div>
+    <div><span>Stock Status</span><strong>{% if product.stock == 0 %}Out of stock{% elif product.stock <= product.min_stock %}Low stock{% else %}In stock{% endif %}</strong></div>
+    <div><span>Date Added</span><strong>{{ product.created_at[:10] if product.created_at else '—' }}</strong></div>
+  </div>
+  <div class="form-actions"><a class="button" href="{{ url_for('edit_product', pid=product.id) }}">Edit Product</a></div>
+</section>
+{% endblock %}

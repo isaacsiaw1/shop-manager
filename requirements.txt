@@ -1,0 +1,6 @@
+# Web framework that runs the whole app
+flask>=3.0
+# Library used to send the SMS request to the provider
+requests>=2.31
+# Testing framework used by tests/test_shop.py
+pytest>=8.0

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Sign in{% endblock %}
+{% block public_body %}
+<section class="login-screen">
+  <div class="login-card">
+    <div class="brand-mark">S</div>
+    <h1>Welcome back</h1>
+    <p class="intro">Sign in to access your shop management workspace.</p>
+    <form method="post" class="form-stack">
+      <div class="field"><label for="username">Username</label><input id="username" name="username" placeholder="Enter your username" autocomplete="username" required></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required></div>
+      <button type="submit">Sign in</button>
+    </form>
+    <p class="muted" style="text-align:center;margin:22px 0 0;font-size:.78rem">Secure access to your business workspace</p>
+  </div>
+</section>
+{% endblock %}
